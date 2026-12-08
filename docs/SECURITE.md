@@ -373,3 +373,104 @@ sessions révoquées au changement de mot de passe.
 production sans erreur. `npm run typecheck:tests` échouait déjà avant cet
 audit (`units.test.ts`, `opening-hours.test.ts`), sans lien avec ces
 changements.
+
+# Audit complet — décembre 2026
+
+Revue de toutes les routes d'API (167), de la base Supabase, de la
+production et des dépendances.
+
+## Corrigé
+
+### 1. Base de données ouverte sur internet par l'API Supabase — critique
+
+Supabase expose le schéma `public` par une API REST, utilisable avec sa clé
+« publique », conçue pour être distribuée. 35 tables créées par les
+migrations n'avaient pas de RLS, et les rôles `anon` et `authenticated`
+avaient tous les droits dessus : `users` (e-mails, empreintes de mots de
+passe), `sessions`, `orders`, `customers`, `payments`, `subscriptions`…
+étaient lisibles **et modifiables** sans passer par l'application. Vérifié par
+un simple comptage (aucune donnée lue) : `users` 24 lignes, `orders` 127.
+
+Corrigé en production le 2026-12-07 : RLS activée sur toutes les tables, droits
+retirés aux deux rôles, y compris pour les tables à venir. Vérifié ensuite :
+l'API répond 401 sur toutes les tables testées, le site fonctionne.
+L'application n'est pas concernée : elle se connecte en propriétaire des
+tables, qui contourne la RLS. Migration
+`20261208120000_fermer_api_publique_supabase` : la correction ne dépend plus
+d'une manipulation faite à la main.
+
+À vérifier par le propriétaire : les journaux de l'API de Supabase, pour savoir
+si quelqu'un a lu ces tables avant la correction.
+
+### 2. Next.js 15.5.27 — critique (dépendance)
+
+Exécution de code à distance par l'optimiseur d'images, et dénis de service.
+Passé en 15.5.29. Reste un avertissement PostCSS embarqué dans Next : il porte
+sur la compilation de feuilles de style fournies par un attaquant, ce que
+l'application ne fait jamais.
+
+### 3. Fiches liées d'une autre boutique — moyen
+
+La catégorie, la marque, le fournisseur d'un produit et la catégorie parente
+n'étaient pas vérifiés : un produit pouvait être rangé dans la catégorie d'une
+autre boutique, dont le nom s'affichait ensuite. `assertStoreLinks` les refuse
+désormais (404). Test : `tests/boutique-store-links.test.ts`.
+
+### 4. Statistiques publiques et aperçu des prix sans limite — moyen
+
+`/api/public/analytics` acceptait autant de requêtes qu'on voulait : on pouvait
+gonfler les statistiques d'un restaurant ou remplir la base.
+`/api/public/devis` permettait d'essayer des codes promo en masse. Les deux
+sont limités par IP ; l'aperçu avec code promo a sa propre limite
+(`promoPreview`, 30 par 10 minutes).
+
+### 5. Preuves de paiement visibles de toute l'équipe — faible
+
+Tout membre d'un commerce, livreur et cuisinier compris, pouvait ouvrir les
+captures de paiement des clients. Il faut maintenant la permission de l'écran
+qui les affiche : `payments:view` pour les preuves de commande,
+`subscription:view` pour les reçus d'abonnement.
+
+### 6. Taille des requêtes et import Excel — faible
+
+`readJson` lisait un corps de taille quelconque : il est maintenant borné à
+512 Ko. L'import Excel (archive compressée) est limité à 5 Mo et 5 000 lignes,
+pour qu'un fichier piégé ne se décompresse pas en plusieurs gigaoctets.
+
+## Constaté hors du code — à faire par le propriétaire
+
+- **Vitrines hors service.** `<slug>.magyapro.com`, l'adresse donnée à chaque
+  restaurant, répond 522 (Cloudflare n'atteint aucun serveur). Le domaine
+  générique `*.magyapro.com` n'est pas déclaré sur le projet Vercel, et
+  l'enregistrement DNS générique passe par Cloudflare vers une origine qui ne
+  répond pas. `www.magyapro.com/r/<slug>` fonctionne.
+- **`*.boutique.magyapro.com`** : déclaré sur Vercel, mais sans certificat
+  (connexion coupée). Sans conséquence tant que les boutiques n'ont pas de
+  site public.
+
+## Dépendances restantes
+
+`exceljs` (unzipper, uuid, archiver) : la faille « Zip Slip » concerne
+l'extraction sur disque, l'application lit en mémoire. `nodemailer` : faille
+entre plusieurs transports SMTP, l'application n'en a qu'un. `zod` 3 :
+épuisement mémoire sur de très grandes collections, borné par la taille des
+requêtes. `prisma` : outil de développement. Mises à jour majeures à prévoir,
+aucune urgence.
+
+## Vérifié, et qui tient
+
+Les 167 routes passent par `route()` (contrôle d'`Origin`) et une garde. Le
+changement de commerce actif vérifie l'appartenance. Les mises à jour suivent
+toutes une lecture filtrée par commerce. Liens de suivi à clé aléatoire.
+Connexion, réinitialisation et 2FA limitées, jetons hachés, sessions révoquées
+au changement de mot de passe. Webhook Wave signé, horodaté, comparé à temps
+constant. Cron protégé par secret. Fichiers envoyés reconnus par leurs octets,
+SVG refusé. Aucun script injectable (identifiants de mesure filtrés, JSON-LD
+échappé, liens limités à `http(s)`). Cookie de session limité à l'hôte
+principal. En-têtes de production : CSP à nonce, HSTS, `nosniff`,
+`X-Frame-Options`.
+
+## Non couvert cette fois
+
+La sonde HTTP entre deux commerces (`scripts/audit-authz.mjs`) n'a pas été
+relancée : les gardes ont été relues route par route.

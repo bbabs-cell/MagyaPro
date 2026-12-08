@@ -5,6 +5,8 @@ import { prisma } from '@/lib/db';
 import { NotFoundError } from '@/lib/errors';
 import { cartItemSchema } from '@/lib/validation';
 import { priceOrder } from '@/lib/orders/pricing';
+import { currentClientIp } from '@/lib/auth/session';
+import { RATE_LIMITS, hit } from '@/lib/rate-limit';
 
 const schema = z.object({
   restaurantId: z.string().min(1),
@@ -27,7 +29,12 @@ const schema = z.object({
  * création de la commande.
  */
 export const POST = route(async (request) => {
+  const ip = (await currentClientIp()) ?? 'inconnu';
+  await hit(`devis:${ip}`, RATE_LIMITS.apiPublic);
   const input = parseOrThrow(schema, await readJson(request));
+  // L'aperçu dit si un code promo est valide et ce qu'il retire : sans
+  // limite propre, il servait à essayer des codes en masse.
+  if (input.promoCode) await hit(`devis-promo:${ip}`, RATE_LIMITS.promoPreview);
 
   const restaurant = await prisma.restaurant.findFirst({
     where: { id: input.restaurantId, status: 'ACTIVE' },

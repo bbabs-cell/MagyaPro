@@ -418,3 +418,30 @@ export async function findStoreScopedOrThrow<T>(
   if (!record) throw new NotFoundError();
   return record;
 }
+
+/**
+ * Vérifie que les fiches liées qu'un formulaire désigne — catégorie, marque,
+ * fournisseur — appartiennent à cette boutique.
+ *
+ * Le tenant d'une fiche est bien filtré, mais les identifiants *secondaires*
+ * qu'elle porte l'étaient pas : un produit pouvait être rangé dans la
+ * catégorie d'une autre boutique, dont le nom s'affichait alors dans la
+ * liste des produits, et que la suppression côté victime aurait touchée.
+ * Un identifiant d'une autre boutique est refusé comme un identifiant
+ * inexistant (404), sans confirmer qu'il existe ailleurs.
+ */
+export async function assertStoreLinks(
+  storeId: string,
+  links: { categoryId?: string | null; brandId?: string | null; supplierId?: string | null },
+): Promise<void> {
+  const checks: Array<[StoreScopedModel, string | null | undefined]> = [
+    ['storeCategory', links.categoryId],
+    ['brand', links.brandId],
+    ['supplier', links.supplierId],
+  ];
+  await Promise.all(
+    checks
+      .filter((check): check is [StoreScopedModel, string] => Boolean(check[1]))
+      .map(([model, id]) => findStoreScopedOrThrow(model, storeId, id, { select: { id: true } })),
+  );
+}

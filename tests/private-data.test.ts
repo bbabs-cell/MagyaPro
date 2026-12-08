@@ -88,6 +88,24 @@ describe('Données privées', () => {
       expect(await canReadPrivateFile({ id: 'equipe', platformRole: 'SUPER_ADMIN' }, stored.key)).toBe(true);
     });
 
+    it("n'est pas lisible par un membre dont le poste n'affiche pas les paiements", async () => {
+      // Un livreur ou un cuisinier appartient bien au restaurant, mais n'a
+      // pas à voir les captures de paiement des clients.
+      const stored = await uploadImage({
+        file: new File([PNG], 'preuve.png', { type: 'image/png' }),
+        restaurantId: a.restaurant.id,
+        folder: 'payment-proofs',
+      });
+      const courier = await prisma.user.create({
+        data: { email: `livreur-${Date.now()}@test.magyapro`, name: 'Livreur', passwordHash: 'x' },
+      });
+      await prisma.restaurantUser.create({
+        data: { restaurantId: a.restaurant.id, userId: courier.id, role: 'COURIER' },
+      });
+      expect(await canReadPrivateFile({ id: courier.id, platformRole: 'USER' }, stored.key)).toBe(false);
+      expect(await canReadPrivateFile({ id: a.owner.id, platformRole: 'USER' }, stored.key)).toBe(true);
+    });
+
     it('vaut aussi pour une boutique', async () => {
       const shop = await createTestStore();
       const stored = await uploadImage({

@@ -41,6 +41,9 @@ export const RATE_LIMITS = {
   deliveryCode: { limit: 6, windowSeconds: 600 },
   /// Appel serveur / demande d'addition depuis une table donnée.
   tableCall: { limit: 10, windowSeconds: 300 },
+  /// Aperçu de prix avec un code promo : assez pour un panier qu'on modifie,
+  /// trop peu pour essayer des codes au hasard jusqu'à tomber sur un bon.
+  promoPreview: { limit: 30, windowSeconds: 600 },
 } as const satisfies Record<string, RateLimitRule>;
 
 /** Purge opportuniste des tentatives expirées — évite une table qui ne cesse de croître. */

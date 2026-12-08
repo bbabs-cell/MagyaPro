@@ -1,6 +1,6 @@
 import { ok, parseOrThrow, readJson, route } from '@/lib/api';
 import { prisma } from '@/lib/db';
-import { requireStore } from '@/lib/boutique/store-tenant';
+import { assertStoreLinks, requireStore } from '@/lib/boutique/store-tenant';
 import { storeCategorySchema } from '@/lib/validation';
 import { AUDIT_ACTIONS, recordAudit } from '@/lib/audit';
 import { RATE_LIMITS, hit } from '@/lib/rate-limit';
@@ -22,6 +22,7 @@ export const POST = route(async (request) => {
   await hit(`boutique-categories:${context.store.id}`, RATE_LIMITS.write);
 
   const input = parseOrThrow(storeCategorySchema, await readJson(request));
+  await assertStoreLinks(context.store.id, { categoryId: input.parentId });
 
   const category = await prisma.storeCategory.create({
     data: {

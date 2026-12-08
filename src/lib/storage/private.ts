@@ -6,6 +6,8 @@ import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3
 import { prisma } from '@/lib/db';
 import { env } from '@/lib/env';
 import type { StoredFile } from '@/lib/storage/types';
+import { effectivePermissions, type Permission } from '@/lib/rbac';
+import { effectiveStorePermissions } from '@/lib/boutique/rbac';
 
 /**
  * Stockage privé — les preuves de paiement.
@@ -122,9 +124,33 @@ export async function canReadPrivateFile(
   const owner = privateKeyOwner(key);
   if (!owner) return false;
   if (user.platformRole === 'SUPER_ADMIN') return true;
+
+  // Être membre du commerce ne suffit pas : un livreur ou un cuisinier n'a
+  // rien à faire des preuves de paiement des clients (numéros, montants,
+  // captures d'écran de portefeuille mobile), ni des reçus d'abonnement. La
+  // permission exigée est celle de l'écran qui affiche ces preuves.
+  const folder = key.split('/')[1];
+  const permission = folder === 'subscription-proofs' ? 'subscription:view' : 'payments:view';
+
   const [restaurantMember, storeMember] = await Promise.all([
-    prisma.restaurantUser.count({ where: { restaurantId: owner, userId: user.id } }),
-    prisma.storeUser.count({ where: { storeId: owner, userId: user.id } }),
+    prisma.restaurantUser.findFirst({
+      where: { restaurantId: owner, userId: user.id },
+      select: { role: true, extraPermissions: true },
+    }),
+    prisma.storeUser.findFirst({
+      where: { storeId: owner, userId: user.id },
+      select: { role: true, extraPermissions: true },
+    }),
   ]);
-  return restaurantMember + storeMember > 0;
+  if (restaurantMember) {
+    return effectivePermissions(restaurantMember.role, restaurantMember.extraPermissions).has(
+      permission as Permission,
+    );
+  }
+  if (storeMember) {
+    // Côté Boutique, seules les preuves d'abonnement existent ; les ventes se
+    // règlent au comptoir.
+    return effectiveStorePermissions(storeMember.role, storeMember.extraPermissions).has('subscription:view');
+  }
+  return false;
 }

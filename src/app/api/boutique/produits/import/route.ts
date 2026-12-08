@@ -23,6 +23,10 @@ function cellString(value: ExcelJS.CellValue): string {
   return String(value);
 }
 
+/** Taille et nombre de lignes maximum d'un fichier importé. */
+const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
+const MAX_IMPORT_ROWS = 5000;
+
 /**
  * Réimport du catalogue exporté (`/api/boutique/produits/export`) — seules
  * les colonnes Prix, Coût et Stock sont appliquées ; la colonne ID identifie
@@ -40,6 +44,12 @@ export const POST = route(async (request) => {
 
   const file = formData.get('file');
   if (!(file instanceof File)) throw new ValidationError('Aucun fichier reçu.');
+  // Un fichier Excel est une archive compressée : sans plafond, un petit
+  // fichier piégé se décompresse en plusieurs gigaoctets et fait tomber le
+  // serveur. Un catalogue réel tient très largement dans ces limites.
+  if (file.size > MAX_IMPORT_BYTES) {
+    throw new ValidationError('Fichier trop volumineux (5 Mo au maximum).');
+  }
 
   const defaultWarehouse = await prisma.warehouse.findFirst({
     where: { storeId: context.store.id, isDefault: true },
@@ -56,6 +66,9 @@ export const POST = route(async (request) => {
   }
   const sheet = workbook.worksheets[0];
   if (!sheet) throw new ValidationError('Le fichier ne contient aucune feuille.');
+  if (sheet.rowCount > MAX_IMPORT_ROWS + 1) {
+    throw new ValidationError(`Le fichier compte trop de lignes (${MAX_IMPORT_ROWS} au maximum).`);
+  }
 
   let updated = 0;
   const errors: Array<{ row: number; message: string }> = [];
