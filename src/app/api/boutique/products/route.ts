@@ -1,6 +1,6 @@
 import { ok, parseOrThrow, readJson, route } from '@/lib/api';
 import { prisma } from '@/lib/db';
-import { requireStore } from '@/lib/boutique/store-tenant';
+import { assertStoreLinks, requireStore } from '@/lib/boutique/store-tenant';
 import { recordStockMovement } from '@/lib/boutique/inventory';
 import { resolveRequestedBaseUnit, validateVariantUnits } from '@/lib/boutique/units-engine';
 import { assertVariantsMatchAxes } from '@/lib/boutique/variants';
@@ -34,6 +34,8 @@ export const POST = route(async (request) => {
   await requireStoreWithinLimit(context.store.id, 'maxProducts');
 
   const input = parseOrThrow(storeProductSchema, await readJson(request));
+
+  await assertStoreLinks(context.store.id, input);
 
   // Le prix de vente ne peut pas être inférieur au coût d'achat sans
   // avertissement — une inversion des deux champs est l'erreur de saisie la

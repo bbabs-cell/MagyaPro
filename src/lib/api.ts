@@ -71,9 +71,30 @@ export function parseOrThrow<S extends ZodTypeAny>(
   return result.data;
 }
 
+/**
+ * Taille maximale d'un corps JSON. Les formulaires les plus lourds (fiche
+ * produit avec ses déclinaisons, commande de 50 lignes) tiennent en quelques
+ * dizaines de kilo-octets ; au-delà, c'est une erreur ou une tentative
+ * d'épuiser la mémoire du serveur.
+ */
+export const MAX_JSON_BYTES = 512 * 1024;
+
 export async function readJson(request: Request): Promise<unknown> {
+  const tooLarge = () => new ValidationError('Requête trop volumineuse.');
+  const declared = Number(request.headers.get('content-length'));
+  if (Number.isFinite(declared) && declared > MAX_JSON_BYTES) throw tooLarge();
+
+  let text: string;
   try {
-    return await request.json();
+    text = await request.text();
+  } catch {
+    throw new ValidationError('Corps de requête JSON invalide.');
+  }
+  // L'en-tête peut manquer ou mentir (envoi par morceaux) : la taille réelle
+  // fait foi.
+  if (text.length > MAX_JSON_BYTES) throw tooLarge();
+  try {
+    return JSON.parse(text);
   } catch {
     throw new ValidationError('Corps de requête JSON invalide.');
   }

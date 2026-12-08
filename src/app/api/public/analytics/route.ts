@@ -1,8 +1,10 @@
 import { z } from 'zod';
 
-import { ok, route } from '@/lib/api';
+import { ok, readJson, route } from '@/lib/api';
 import { prisma } from '@/lib/db';
 import { trackEvent } from '@/lib/analytics';
+import { currentClientIp } from '@/lib/auth/session';
+import { RATE_LIMITS, hit } from '@/lib/rate-limit';
 
 const schema = z.object({
   restaurantId: z.string().min(1).max(40),
@@ -20,7 +22,10 @@ const schema = z.object({
  * structure attendue sans aucun bénéfice.
  */
 export const POST = route(async (request) => {
-  const body = await request.json().catch(() => null);
+  // Sans limite, n'importe qui pouvait gonfler les statistiques d'un
+  // restaurant, ou remplir la base d'événements, à coups de requêtes.
+  await hit(`analytics:${(await currentClientIp()) ?? 'inconnu'}`, RATE_LIMITS.apiPublic);
+  const body = await readJson(request).catch(() => null);
   const parsed = schema.safeParse(body);
 
   if (parsed.success) {

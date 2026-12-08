@@ -1,8 +1,9 @@
 import { ok, parseOrThrow, readJson, route } from '@/lib/api';
 import { prisma } from '@/lib/db';
-import { requireStore, findStoreScopedOrThrow } from '@/lib/boutique/store-tenant';
+import { assertStoreLinks, requireStore, findStoreScopedOrThrow } from '@/lib/boutique/store-tenant';
 import { storeCategorySchema } from '@/lib/validation';
 import { AUDIT_ACTIONS, recordAudit } from '@/lib/audit';
+import { ValidationError } from '@/lib/errors';
 import { RATE_LIMITS, hit } from '@/lib/rate-limit';
 import type { StoreCategory } from '@prisma/client';
 
@@ -13,6 +14,12 @@ export const PATCH = route(async (request, { params }: { params: Promise<{ id: s
 
   await findStoreScopedOrThrow<StoreCategory>('storeCategory', context.store.id, id);
   const input = parseOrThrow(storeCategorySchema, await readJson(request));
+  if (input.parentId === id) {
+    throw new ValidationError('Une catégorie ne peut pas être sa propre catégorie parente.', {
+      parentId: 'Choisissez une autre catégorie.',
+    });
+  }
+  await assertStoreLinks(context.store.id, { categoryId: input.parentId });
 
   const category = await prisma.storeCategory.update({
     where: { id },

@@ -1,6 +1,6 @@
 import { ok, parseOrThrow, readJson, route } from '@/lib/api';
 import { prisma } from '@/lib/db';
-import { requireStore, findStoreScopedOrThrow } from '@/lib/boutique/store-tenant';
+import { assertStoreLinks, requireStore, findStoreScopedOrThrow } from '@/lib/boutique/store-tenant';
 import { storeProductUpdateSchema } from '@/lib/validation';
 import { resolveRequestedBaseUnit, validateVariantUnits } from '@/lib/boutique/units-engine';
 import { assertVariantsMatchAxes } from '@/lib/boutique/variants';
@@ -19,6 +19,7 @@ export const PATCH = route(async (request, { params }: Params) => {
 
   await findStoreScopedOrThrow<StoreProduct>('storeProduct', context.store.id, id);
   const input = parseOrThrow(storeProductUpdateSchema, await readJson(request));
+  await assertStoreLinks(context.store.id, input);
 
   if (input.price < input.cost) {
     throw new ValidationError('Le prix de vente est inférieur au coût.', {
