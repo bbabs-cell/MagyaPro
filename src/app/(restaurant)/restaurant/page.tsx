@@ -13,6 +13,18 @@ import { PresentationVideo } from '@/components/marketing/presentation-video';
 import { FEATURES, type Feature } from '@/lib/entitlements';
 import { optimizedImageProps } from '@/lib/optimized-image';
 import { getTemplate } from '@/lib/templates/registry';
+import {
+  Bento,
+  BentoShot,
+  BenefitCards,
+  FaqSection,
+  FeatureCatalogue,
+  FinalCta,
+  HeroChecks,
+  HeroGlow,
+  ICONS,
+  SectionIntro,
+} from '@/components/marketing/landing';
 
 /**
  * Landing page.
@@ -162,43 +174,47 @@ const FEATURE_GROUPS: { group: string; items: FeatureItem[] }[] = [
   },
 ];
 
-const ICON_PROPS = {
-  width: 22,
-  height: 22,
-  viewBox: '0 0 24 24',
-  fill: 'none',
-  stroke: 'currentColor',
-  strokeWidth: 1.8,
-  strokeLinecap: 'round' as const,
-  strokeLinejoin: 'round' as const,
-  'aria-hidden': true as const,
+/** L'icône de chaque groupe de la liste complète. */
+const GROUP_ICONS: Record<string, React.ReactNode> = {
+  'Pendant le service': ICONS.service,
+  'Avec vos clients': ICONS.users,
+  'Votre site et vos chiffres': ICONS.chart,
 };
 
-/** Les trois traits distinctifs. Traits simples, cohérents avec le reste de la marque. */
-const FEATURE_ICONS: Record<string, React.ReactElement> = {
-  menu: (
-    <svg {...ICON_PROPS}>
-      <rect x="4" y="4" width="7" height="7" rx="1.5" />
-      <rect x="13" y="4" width="7" height="7" rx="1.5" />
-      <rect x="4" y="13" width="7" height="7" rx="1.5" />
-      <rect x="13" y="13" width="7" height="7" rx="1.5" />
-    </svg>
-  ),
-  orders: (
-    <svg {...ICON_PROPS}>
-      <path d="M6 8h12l-1 11H7L6 8Z" />
-      <path d="M9 8V6a3 3 0 0 1 6 0v2" />
-    </svg>
-  ),
-  delivery: (
-    <svg {...ICON_PROPS}>
-      <path d="M3 7h11v8H3z" />
-      <path d="M14 10h4l3 3v2h-7z" />
-      <circle cx="7" cy="17.5" r="1.6" />
-      <circle cx="17.5" cy="17.5" r="1.6" />
-    </svg>
-  ),
-};
+/**
+ * Les zones de livraison, dessinées : un quartier, son tarif, le seuil de
+ * gratuité. C'est l'écran du client au moment de valider, réduit à l'essentiel.
+ */
+function DeliveryZonesVisual() {
+  const zones = [
+    { name: 'Plateau', fee: '1 000 F' },
+    { name: 'Médina', fee: '1 500 F' },
+    { name: 'Almadies', fee: '2 500 F' },
+  ];
+  return (
+    <div className="w-full px-7 pb-7 sm:px-8 sm:pb-8">
+      <div className="rounded-2xl border border-surface-border bg-surface p-4 transition-transform duration-500 group-hover:-translate-y-1">
+        <p className="text-xs font-medium uppercase tracking-[0.14em] text-ink-faint">Livraison</p>
+        <ul className="mt-3 space-y-2">
+          {zones.map((zone, index) => (
+            <li
+              key={zone.name}
+              className={`flex items-center justify-between rounded-xl px-3 py-2.5 text-sm ${
+                index === 1 ? 'bg-[#fff1e6] font-semibold text-[#c93f1a] ring-1 ring-[#c93f1a]/20' : 'bg-surface-raised text-ink'
+              }`}
+            >
+              <span>{zone.name}</span>
+              <span className="tabular-nums">{zone.fee}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 rounded-xl bg-[#2f7d4f]/10 px-3 py-2 text-xs font-medium text-[#2f7d4f]">
+          Livraison offerte dès 15 000 F
+        </p>
+      </div>
+    </div>
+  );
+}
 
 export default async function LandingPage() {
   const [plans, templates, demos, promo] = await Promise.all([
@@ -247,14 +263,7 @@ export default async function LandingPage() {
     <>
       {/* ---------------------------------------------------------------- Hero */}
       <section className="relative overflow-hidden border-b border-surface-border bg-[#0b1730]">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-[0.07]"
-          style={{
-            backgroundImage: 'radial-gradient(circle, #ffffff 1px, transparent 1px)',
-            backgroundSize: '26px 26px',
-          }}
-        />
+        <HeroGlow colors={['#ff5e2e', '#3b5bdb']} />
         <div className="container-page relative py-20 sm:py-24 lg:py-28">
           {/* Même structure que la page Boutique : la promesse à gauche, sa
               preuve à droite. */}
@@ -302,6 +311,13 @@ export default async function LandingPage() {
                 </Link>
               </div>
 
+              {/* Les trois assurances, juste sous les boutons qu'elles
+                  rassurent : on les lit au moment de cliquer. */}
+              <HeroChecks
+                items={['1 mois gratuit', 'Sans carte bancaire', 'En ligne le jour même']}
+                className="mt-6 text-white/65"
+              />
+
               {promo && (
                 <div className="mt-6">
                   <PromoBanner
@@ -324,23 +340,13 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      {/* --------------------------------------------------------- Présentation */}
-      {/* Les trois assurances qui figuraient sous les boutons du hero. */}
-      <section className="container-page pt-12">
-        <ul className="flex flex-wrap gap-x-8 gap-y-2 border-y border-surface-border py-4 font-mono text-[11px] uppercase tracking-[0.18em] text-ink-faint">
-          <li>1 mois gratuit</li>
-          <li>Sans carte bancaire</li>
-          <li>Votre site en ligne le jour même</li>
-        </ul>
-      </section>
-
       {/* ---------------------------------------------------------------- Vidéo */}
       {/* Juste sous la promesse du hero, qu'elle prouve : elle suit une vraie
           commande de la vitrine de démonstration, du menu jusqu'à l'écran de
           cuisine. Elle était d'abord dans la section « Fonctionnalités »,
           quatre écrans plus bas — trop loin pour la plupart des visiteurs,
           qui décident avant d'y arriver. */}
-      <section aria-label="Vidéo de présentation" className="container-page pt-12">
+      <section aria-label="Vidéo de présentation" className="container-page pt-16 sm:pt-20">
         <PresentationVideo product="restaurant" />
       </section>
 
@@ -348,44 +354,41 @@ export default async function LandingPage() {
           occupait la moitié droite (trois pastilles grises et du texte) faisait
           semblant de montrer le produit. L'adresse qu'elle contenait est une
           information réelle : elle rejoint la liste ci-dessous. */}
-      <section className="container-page py-14 sm:py-20">
-        <h2 className="max-w-3xl font-display text-2xl font-extrabold tracking-[-0.02em] sm:text-4xl">
-          Votre restaurant mérite mieux qu&apos;une page de réseau social.
-        </h2>
-        <p className="mt-5 max-w-[65ch] text-ink-muted">
-          Vos clients cherchent votre menu, vos horaires et un moyen simple de commander.
-          MagyaPro réunit tout cela sur une adresse qui vous appartient, tenue à jour depuis
-          votre téléphone.
-        </p>
-
-        <dl className="mt-12 grid gap-x-12 border-t border-surface-border sm:grid-cols-2">
-          {[
+      <section className="container-page py-20 sm:py-28">
+        <SectionIntro
+          theme="restaurant"
+          eyebrow="Votre site"
+          title="Votre restaurant mérite mieux qu’une page de réseau social."
+          lead="Vos clients cherchent votre menu, vos horaires et un moyen simple de commander. MagyaPro réunit tout cela sur une adresse qui vous appartient, tenue à jour depuis votre téléphone."
+        />
+        <BenefitCards
+          theme="restaurant"
+          items={[
             {
-              term: 'Une adresse à vous',
+              icon: ICONS.globe,
+              title: 'Une adresse à vous',
               detail: `Chaque restaurant reçoit la sienne dès la création, du type chez-fatou.${env.rootDomain.split(':')[0]}. Vous pourrez y associer votre propre nom de domaine si vous en possédez un.`,
             },
             {
-              term: 'Aucune compétence technique',
+              icon: ICONS.wand,
+              title: 'Aucune compétence technique',
               detail:
-                'Vous remplissez des formulaires, MagyaPro construit le site. Pas de code, pas d\'hébergement à gérer.',
+                'Vous remplissez des formulaires, MagyaPro construit le site. Pas de code, pas d’hébergement à gérer.',
             },
             {
-              term: 'Modifiable à tout moment',
+              icon: ICONS.refresh,
+              title: 'Modifiable à tout moment',
               detail:
                 'Un plat épuisé, un prix qui change, un horaire exceptionnel : la modification est visible immédiatement.',
             },
             {
-              term: 'Vos données vous appartiennent',
+              icon: ICONS.shield,
+              title: 'Vos données vous appartiennent',
               detail:
-                'Vos clients, vos commandes et votre chiffre d\'affaires restent les vôtres, isolés de ceux des autres restaurants.',
+                'Vos clients, vos commandes et votre chiffre d’affaires restent les vôtres, isolés de ceux des autres restaurants.',
             },
-          ].map((item) => (
-            <div key={item.term} className="border-b border-surface-border py-6">
-              <dt className="font-display font-semibold text-ink">{item.term}</dt>
-              <dd className="mt-1.5 max-w-[52ch] text-sm leading-relaxed text-ink-muted">{item.detail}</dd>
-            </div>
-          ))}
-        </dl>
+          ]}
+        />
       </section>
 
       {/* --------------------------------------------------------- Fonctionnement */}
@@ -393,21 +396,17 @@ export default async function LandingPage() {
           visuelle plutôt que de se fondre dans le rythme clair/gris des
           sections voisines — elle mérite d'être remarquée en un coup d'œil. */}
       <section id="fonctionnement" className="relative overflow-hidden bg-[#0b1730]">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-[0.05]"
-          style={{
-            backgroundImage: 'radial-gradient(circle, #ffffff 1px, transparent 1px)',
-            backgroundSize: '26px 26px',
-          }}
-        />
-        <div className="container-page relative py-16 sm:py-24">
-          <div className="max-w-2xl">
-            <h2 className="font-display text-2xl font-extrabold tracking-[-0.02em] text-white sm:text-4xl">
-              Comment ça fonctionne
+        <HeroGlow colors={['#3b5bdb', '#ff5e2e']} />
+        <div className="container-page relative py-20 sm:py-28">
+          <div className="sd-reveal max-w-2xl">
+            <p className="font-mono text-[11px] font-medium uppercase tracking-[0.24em] text-[#ff9a4d]">
+              Fonctionnement
+            </p>
+            <h2 className="mt-4 font-display text-3xl font-extrabold leading-[1.05] tracking-[-0.025em] text-white sm:text-[2.75rem]">
+              En ligne en quatre étapes
             </h2>
-            <p className="mt-3 text-white/60">
-              Quatre étapes, guidées de bout en bout.
+            <p className="mt-4 text-white/60 sm:text-lg">
+              Guidées de bout en bout, depuis votre téléphone ou votre ordinateur.
             </p>
           </div>
           <ol className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
@@ -421,10 +420,10 @@ export default async function LandingPage() {
               return (
                 <li
                   key={item.step}
-                  className="group overflow-hidden rounded-2xl border border-white/10 bg-white/5 transition-colors hover:border-white/25"
+                  className="sd-reveal group overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04] transition-colors hover:border-white/25"
                 >
                   {imageUrl ? (
-                    <div className="relative h-40 w-full">
+                    <div className="relative h-44 w-full">
                       {/* eslint-disable-next-line @next/next/no-img-element -- illustration de plateforme, hôte de stockage arbitraire */}
                       <img
                         {...optimizedImageProps(imageUrl, 384)}
@@ -462,108 +461,99 @@ export default async function LandingPage() {
       </section>
 
       {/* -------------------------------------------------------- Fonctionnalités */}
-      <section id="fonctionnalites" className="container-page py-16 sm:py-24">
-        {/* Le sur-titre « Fonctionnalités » est retiré : le titre porte seul
-            son poids, et le lien de navigation du même nom mène déjà ici. */}
-        <div className="max-w-2xl">
-          <h2 className="font-display text-2xl font-extrabold tracking-[-0.02em] sm:text-4xl">
-            Trois choses qu&apos;une page de réseau social ne fait pas
-          </h2>
-        </div>
+      <section id="fonctionnalites" className="container-page py-20 sm:py-28">
+        <SectionIntro
+          theme="restaurant"
+          eyebrow="Fonctionnalités"
+          title="Trois choses qu’une page de réseau social ne fait pas"
+        />
 
-        {/* Neuf cartes identiques mettaient le fichier client au même niveau
-            que le passage de la commande en cuisine. Trois éléments portent
-            l'argument, les six autres suivent, groupés par moment du service. */}
-        <div className="mt-12 grid gap-10 border-t border-surface-border pt-10 lg:grid-cols-3 lg:gap-0">
-          {[
+        {/* Trois arguments, trois écrans qui les prouvent. Le circuit commande →
+            cuisine domine : c'est lui qui porte la promesse du héros et de la
+            vidéo, et il est dans tous les plans. La commande à table, qui
+            dépend du plan, est dans la liste plus bas, avec son plan. */}
+        <Bento
+          theme="restaurant"
+          items={[
             {
-              // « De la table à la cuisine » promettait la commande à table, qui
-              // dépend du plan. Le circuit commande → cuisine, lui, est dans
-              // tous : c'est lui qui porte l'argument, comme dans le hero et la
-              // vidéo. La table rejoint la liste plus bas, avec son plan.
               title: 'De la commande à la cuisine',
               detail:
                 'Le client commande depuis votre site, le bon arrive sur l’écran de cuisine, et chaque commande suit son état jusqu’à la remise. Personne ne recopie une commande sur un carnet, personne ne perd un papier.',
-              icon: FEATURE_ICONS.orders,
+              wide: true,
+              visual: (
+                // L'écran déborde en bas à droite de la tuile : il la remplit
+                // au lieu de laisser un vide sous le texte.
+                <div className="w-full pl-4 sm:pl-10">
+                  <BentoShot
+                    src="/marketing/cuisine-ordinateur.webp"
+                    width={1632}
+                    height={972}
+                    sizes={1000}
+                    className="-mb-[6%] lg:w-[132%] lg:max-w-none"
+                  />
+                </div>
+              ),
             },
             {
               title: 'Le menu change dans la minute',
               detail:
                 'Un plat épuisé se marque en un geste depuis votre téléphone et disparaît aussitôt du site. Vous ne prenez plus de commandes pour un plat que vous ne pouvez pas servir.',
-              icon: FEATURE_ICONS.menu,
+              visual: (
+                <div className="w-full pl-7 sm:pl-8">
+                  <BentoShot
+                    src={howItWorksImageUrl(3)}
+                    width={1200}
+                    height={620}
+                    sizes={420}
+                    className="rounded-tl-2xl shadow-[0_-10px_30px_-18px_rgba(0,0,0,0.5)]"
+                  />
+                </div>
+              ),
             },
             {
               title: 'Vos zones de livraison',
               detail:
-                'Un tarif par quartier, un minimum de commande, la livraison offerte au-delà d\'un montant. Le client voit le coût réel avant de valider, pas au moment où le livreur sonne.',
-              icon: FEATURE_ICONS.delivery,
+                'Un tarif par quartier, un minimum de commande, la livraison offerte au-delà d’un montant. Le client voit le coût réel avant de valider, pas au moment où le livreur sonne.',
+              visual: <DeliveryZonesVisual />,
             },
-          ].map((item) => (
-            <div key={item.title} className="lg:border-l lg:border-surface-border lg:px-8 lg:first:border-l-0 lg:first:pl-0">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-soft text-brand-text">
-                {item.icon}
-              </span>
-              <h3 className="mt-5 font-display text-xl font-bold tracking-[-0.01em] text-ink">{item.title}</h3>
-              <p className="mt-2.5 text-sm leading-relaxed text-ink-muted">{item.detail}</p>
-            </div>
-          ))}
-        </div>
+          ]}
+        />
 
-        <h3 className="mt-20 font-display text-xl font-bold tracking-[-0.01em] text-ink">
+        <h3 className="sd-reveal mt-24 font-display text-2xl font-extrabold tracking-[-0.02em] text-ink sm:text-3xl">
           Et tout ce qu&apos;un restaurant attend d&apos;un logiciel
         </h3>
-        <div className="mt-8 grid gap-x-12 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURE_GROUPS.map((cluster) => (
-            <div key={cluster.group}>
-              <h4 className="border-b border-surface-border pb-3 font-display text-sm font-semibold text-brand-text">
-                {cluster.group}
-              </h4>
-              <dl className="mt-5 space-y-5">
-                {cluster.items.map((item) => {
-                  const access = availability(item.feature);
-                  if (!access.visible) return null;
-                  return (
-                    <div key={item.term}>
-                      <dt className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm font-medium text-ink">
-                        {item.term}
-                        {access.label && (
-                          <span className="rounded-full bg-surface-sunken px-2 py-0.5 text-xs font-normal text-ink-muted">
-                            {access.label}
-                          </span>
-                        )}
-                      </dt>
-                      <dd className="mt-1 text-sm leading-relaxed text-ink-muted">{item.detail}</dd>
-                    </div>
-                  );
-                })}
-              </dl>
-            </div>
-          ))}
-        </div>
+        <FeatureCatalogue
+          theme="restaurant"
+          groups={FEATURE_GROUPS.map((cluster) => ({
+            group: cluster.group,
+            icon: GROUP_ICONS[cluster.group] ?? ICONS.check,
+            items: cluster.items
+              .map((item) => ({ ...item, access: availability(item.feature) }))
+              .filter((item) => item.access.visible)
+              .map((item) => ({ term: item.term, detail: item.detail, label: item.access.label })),
+          }))}
+        />
       </section>
 
       {/* ------------------------------------------------------------- Templates */}
       {templates.length > 0 && (
         <section id="templates" className="border-y border-surface-border bg-surface-sunken">
-          <div className="container-page py-16 sm:py-24">
-            <div className="max-w-2xl">
-              <h2 className="font-display text-2xl font-extrabold tracking-[-0.02em] sm:text-4xl">
-                Des templates pour chaque style de maison
-              </h2>
-              <p className="mt-3 text-ink-muted">
-                Changez de template quand vous voulez : votre menu, vos photos et
-                vos commandes restent intacts.
-              </p>
-            </div>
-            <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="container-page py-20 sm:py-28">
+            <SectionIntro
+              theme="restaurant"
+              eyebrow={`${templates.length} vitrines animées`}
+              title="Des templates pour chaque style de maison"
+              lead="Changez de template quand vous voulez : votre menu, vos photos et vos commandes restent intacts."
+            />
+            <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {templates.map((template) => {
                 const previewUrl = templatePreviewUrl(template.key, template.previewImageUrl);
                 return (
                 <div
                   key={template.id}
-                  className="hover-glow group overflow-hidden rounded-2xl border border-surface-border bg-surface shadow-sm transition-all hover:-translate-y-1"
+                  className="sd-reveal hover-glow group overflow-hidden rounded-3xl border border-surface-border bg-surface-raised shadow-sm transition-all hover:-translate-y-1"
                 >
-                  <div className="relative h-44 overflow-hidden">
+                  <div className="relative h-52 overflow-hidden bg-surface-sunken">
                     {previewUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element -- aperçu de template, hôte de stockage arbitraire
                       <img
@@ -599,27 +589,24 @@ export default async function LandingPage() {
 
       {/* --------------------------------------------------------- Démonstrations */}
       {demos.length > 0 && (
-        <section className="container-page py-16 sm:py-24">
-          <div className="max-w-2xl">
-            <h2 className="font-display text-2xl font-extrabold tracking-[-0.02em] sm:text-4xl">
-              Voir MagyaPro en situation
-            </h2>
-            <p className="mt-3 text-ink-muted">
-              Ces restaurants sont des exemples créés pour la démonstration. Ils
-              fonctionnent exactement comme le vôtre fonctionnera.
-            </p>
-          </div>
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <section className="container-page py-20 sm:py-28">
+          <SectionIntro
+            theme="restaurant"
+            eyebrow="Démonstrations"
+            title="Voir MagyaPro en situation"
+            lead="Ces restaurants sont des exemples créés pour la démonstration. Ils fonctionnent exactement comme le vôtre fonctionnera."
+          />
+          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {demos.map((demo) => (
               <Link
                 key={demo.slug}
                 href={`/r/${demo.slug}`}
-                className="hover-glow group overflow-hidden rounded-2xl border border-surface-border bg-surface transition-all hover:-translate-y-1"
+                className="sd-reveal hover-glow group overflow-hidden rounded-3xl border border-surface-border bg-surface-raised transition-all hover:-translate-y-1"
               >
                 {/* La couverture du restaurant, comme ses clients la voient en
                     arrivant : on juge un site sur sa photo avant son nom. */}
                 <div
-                  className="relative h-44 w-full overflow-hidden"
+                  className="relative h-52 w-full overflow-hidden"
                   style={{ backgroundColor: demo.primaryColor }}
                 >
                   {demo.coverUrl && (
@@ -657,16 +644,14 @@ export default async function LandingPage() {
 
       {/* ---------------------------------------------------------------- Tarifs */}
       <section id="tarifs" className="border-y border-surface-border bg-surface-sunken">
-        <div className="container-page py-16 sm:py-24">
+        <div className="container-page py-20 sm:py-28">
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="max-w-2xl">
-              <h2 className="font-display text-2xl font-extrabold tracking-[-0.02em] sm:text-4xl">
-                Des tarifs lisibles
-              </h2>
-              <p className="mt-3 text-ink-muted">
-                Chaque plan démarre par une période d&apos;essai. Sans engagement.
-              </p>
-            </div>
+            <SectionIntro
+              theme="restaurant"
+              eyebrow="Tarifs"
+              title="Des tarifs lisibles"
+              lead="Chaque plan démarre par une période d’essai. Sans engagement."
+            />
             <Link
               href="/restaurant/tarifs"
               className="text-sm font-medium text-brand-text underline-offset-4 hover:underline"
@@ -690,12 +675,10 @@ export default async function LandingPage() {
       </section>
 
       {/* ------------------------------------------------------------------- FAQ */}
-      <section id="faq" className="container-page py-16 sm:py-24">
-        <h2 className="font-display text-2xl font-extrabold tracking-[-0.02em] sm:text-4xl">
-          Questions fréquentes
-        </h2>
-        <div className="mt-10 max-w-3xl divide-y divide-surface-border border-y border-surface-border">
-          {[
+      <FaqSection
+        theme="restaurant"
+        lead="Tout ce qu’il faut savoir avant de commencer. Une autre question ? Créez votre compte : l’essai est gratuit, sans carte bancaire."
+        items={[
             {
               q: 'Faut-il des connaissances techniques ?',
               a: "Non. Vous remplissez des formulaires depuis votre téléphone ou votre ordinateur, et MagyaPro construit le site. Aucun hébergement ni nom de domaine à acheter pour démarrer.",
@@ -720,46 +703,19 @@ export default async function LandingPage() {
               q: 'Mes données sont-elles isolées des autres restaurants ?',
               a: "Oui. Chaque restaurant constitue un espace indépendant. Aucun restaurant ne peut consulter les commandes, les clients ou les statistiques d'un autre.",
             },
-          ].map((item) => (
-            <details key={item.q} className="group py-4">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium text-ink">
-                {item.q}
-                <span
-                  aria-hidden="true"
-                  className="shrink-0 text-ink-faint transition-transform group-open:rotate-45"
-                >
-                  +
-                </span>
-              </summary>
-              <p className="mt-2 text-sm text-ink-muted">{item.a}</p>
-            </details>
-          ))}
-        </div>
-      </section>
+          ]}
+      />
 
       {/* -------------------------------------------------------------- CTA final */}
-      {/* Halo flou et bouton en pilule dégradée retirés : c'était le seul bouton
-          rond et le seul dégradé de la page, à l'endroit exact où le visiteur
-          doit reconnaître le bouton qu'il a déjà vu en haut. */}
-      <section className="border-t border-surface-border bg-[#0b1730]">
-        <div className="container-page py-20 text-center sm:py-28">
-          <h2 className="font-display text-2xl font-extrabold tracking-[-0.02em] text-white sm:text-4xl">
-            Votre restaurant en ligne dès aujourd&apos;hui.
-          </h2>
-          <p className="mx-auto mt-4 max-w-xl text-white/70">
-            Créez votre compte, composez votre menu, publiez. Vous pourrez tout
-            modifier ensuite.
-          </p>
-          <div className="mt-9">
-            <Link
-              href="/inscription"
-              className="inline-flex items-center justify-center rounded-xl bg-[#c93f1a] px-7 py-4 font-display text-sm font-semibold text-white transition-colors hover:bg-[#ff7145] active:translate-y-px"
-            >
-              Commencer gratuitement
-            </Link>
-          </div>
-        </div>
-      </section>
+      <FinalCta
+        theme="restaurant"
+        title="Votre restaurant en ligne dès aujourd’hui."
+        lead="Créez votre compte, composez votre menu, publiez. Vous pourrez tout modifier ensuite."
+        href="/inscription"
+        cta="Commencer gratuitement"
+        image={{ src: '/marketing/cuisine-tablette.webp', width: 912, height: 650 }}
+        checks={['1 mois gratuit', 'Sans carte bancaire']}
+      />
     </>
   );
 }
