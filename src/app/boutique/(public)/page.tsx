@@ -19,6 +19,18 @@ import { getAdditionalStorePercent } from '@/lib/boutique/store-pricing';
 import { STORE_FEATURES, type StoreFeature } from '@/lib/boutique/entitlements';
 import { PresentationVideo } from '@/components/marketing/presentation-video';
 import { optimizedImageProps } from '@/lib/optimized-image';
+import {
+  Bento,
+  BentoShot,
+  BenefitCards,
+  FaqSection,
+  FeatureCatalogue,
+  FinalCta,
+  HeroChecks,
+  HeroGlow,
+  ICONS,
+  SectionIntro,
+} from '@/components/marketing/landing';
 
 export const metadata: Metadata = {
   title: 'MagyaPro Boutique : caisse et stock au carton comme à l’unité',
@@ -141,40 +153,37 @@ function featureGroups(additionalPercent: number): { group: string; items: Featu
   ];
 }
 
-const ICON_PROPS = {
-  width: 22,
-  height: 22,
-  viewBox: '0 0 24 24',
-  fill: 'none',
-  stroke: 'currentColor',
-  strokeWidth: 1.8,
-  strokeLinecap: 'round' as const,
-  strokeLinejoin: 'round' as const,
-  'aria-hidden': true as const,
+/** L'icône de chaque groupe de la liste complète. */
+const GROUP_ICONS: Record<string, React.ReactNode> = {
+  Vendre: ICONS.cart,
+  'Tenir le stock': ICONS.box,
+  Piloter: ICONS.chart,
 };
 
-const FEATURE_ICONS: Record<string, React.ReactElement> = {
-  pos: (
-    <svg {...ICON_PROPS}>
-      <rect x="3" y="6" width="18" height="13" rx="2" />
-      <path d="M3 10h18" />
-      <circle cx="16" cy="14.5" r="1.6" />
-    </svg>
-  ),
-  stock: (
-    <svg {...ICON_PROPS}>
-      <path d="M3 8l9-5 9 5-9 5-9-5Z" />
-      <path d="M3 8v8l9 5 9-5V8" />
-      <path d="M12 13v8" />
-    </svg>
-  ),
-  reports: (
-    <svg {...ICON_PROPS}>
-      <rect x="5" y="3" width="14" height="18" rx="2" />
-      <path d="M9 8h6M9 12h6M9 16h3" />
-    </svg>
-  ),
-};
+/**
+ * La caisse pendant une coupure, dessinée : la vente gardée sur l'appareil,
+ * puis partie au retour du réseau. Les libellés sont ceux de la caisse.
+ */
+function OfflineVisual() {
+  return (
+    <div className="w-full px-7 pb-7 sm:px-8 sm:pb-8">
+      <div className="space-y-2.5 transition-transform duration-500 group-hover:-translate-y-1">
+        <div className="flex items-center gap-3 rounded-2xl border border-[#e0bd52]/25 bg-[#e0bd52]/10 px-4 py-3">
+          <span className="text-[#e0bd52]">{ICONS.wifiOff}</span>
+          <p className="text-sm text-[#f3ece1]/85">
+            <span className="font-semibold text-[#e0bd52]">Hors ligne.</span> 1 vente en attente de synchronisation.
+          </p>
+        </div>
+        <div className="flex items-center gap-3 rounded-2xl border border-[#2f7d4f]/40 bg-[#2f7d4f]/15 px-4 py-3">
+          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#2f7d4f] text-white">{ICONS.check}</span>
+          <p className="text-sm text-[#f3ece1]/85">
+            <span className="font-semibold text-[#7fd1a0]">Réseau revenu.</span> 1 vente envoyée.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default async function BoutiqueLandingPage() {
   const [plans, promo, demos, additionalPercent] = await Promise.all([
@@ -211,14 +220,7 @@ export default async function BoutiqueLandingPage() {
     <>
       {/* ---------------------------------------------------------------- Hero */}
       <section className="relative overflow-hidden border-b border-white/10 bg-[#1c1712]">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-[0.06]"
-          style={{
-            backgroundImage: 'radial-gradient(circle, #f3ece1 1px, transparent 1px)',
-            backgroundSize: '26px 26px',
-          }}
-        />
+        <HeroGlow colors={['#e0bd52', '#c2603d']} />
         <div className="container-page relative py-20 sm:py-24 lg:py-28">
           {/* Deux colonnes plutôt qu'un bloc centré : le texte pose la
               promesse, les écrans la prouvent, côte à côte. Même structure
@@ -276,6 +278,13 @@ export default async function BoutiqueLandingPage() {
                 </Link>
               </div>
 
+              {/* Les trois assurances, juste sous les boutons qu'elles
+                  rassurent : on les lit au moment de cliquer. */}
+              <HeroChecks
+                items={['1 mois gratuit', 'Sans carte bancaire', 'Fonctionne sans connexion']}
+                className="mt-6 text-[#f3ece1]/65"
+              />
+
               {promo && (
                 <div className="mt-6">
                   <PromoBanner discountPercent={promo.discountPercent} endsAt={promo.endsAt} label={promo.label} />
@@ -294,24 +303,12 @@ export default async function BoutiqueLandingPage() {
         </div>
       </section>
 
-      {/* --------------------------------------------------------- Présentation */}
-      {/* Les trois assurances qui figuraient sous les boutons du hero. Elles
-          rassurent, mais elles n'ont pas leur place dans le premier écran : le
-          hero doit tenir la promesse et le bouton, rien d'autre. */}
-      <section className="container-page pt-12">
-        <ul className="flex flex-wrap gap-x-8 gap-y-2 border-y border-white/10 py-4 font-mono text-[11px] uppercase tracking-[0.18em] text-[#f3ece1]/50">
-          <li>1 mois gratuit</li>
-          <li>Sans carte bancaire</li>
-          <li>Fonctionne sans connexion</li>
-        </ul>
-      </section>
-
       {/* ---------------------------------------------------------------- Vidéo */}
       {/* Juste sous la promesse du hero, qu'elle prouve : elle suit une vraie
           vente de la vitrine « Marché du Coin » — un carton d'eau vendu au
           prix du carton, le ticket qui s'imprime, la rupture annoncée. Même
           place que sur la page Restaurant. */}
-      <section aria-label="Vidéo de présentation" className="container-page pt-12">
+      <section aria-label="Vidéo de présentation" className="container-page pt-16 sm:pt-20">
         <PresentationVideo product="boutique" />
       </section>
 
@@ -319,70 +316,60 @@ export default async function BoutiqueLandingPage() {
           moitié droite était un faux écran dessiné en div : trois pastilles
           grises et du texte. Elle prétendait montrer le produit sans rien en
           montrer. Le ticket du hero, lui, est un vrai objet. */}
-      <section className="container-page py-14 sm:py-20">
-        <h2 className="max-w-3xl font-display text-2xl font-extrabold tracking-[-0.02em] text-[#f3ece1] sm:text-4xl">
-          Un logiciel de facturation ne connaît pas votre rayon.
-        </h2>
-        <p className="mt-5 max-w-[65ch] text-[#f3ece1]/65">
-          Il sait éditer une facture. Il ne sait pas qu&apos;un carton contient douze
-          bouteilles, que le prix du carton n&apos;est pas douze fois celui de la bouteille,
-          ni que votre client repart avec trois bouteilles et un carton dans la même vente.
-          MagyaPro est construit autour de ça.
-        </p>
-
-        <dl className="mt-12 grid gap-x-12 border-t border-white/10 sm:grid-cols-2">
-          {[
+      <section className="container-page py-20 sm:py-28">
+        <SectionIntro
+          theme="boutique"
+          eyebrow="Votre métier"
+          title="Un logiciel de facturation ne connaît pas votre rayon."
+          lead="Il sait éditer une facture. Il ne sait pas qu’un carton contient douze bouteilles, que le prix du carton n’est pas douze fois celui de la bouteille, ni que votre client repart avec trois bouteilles et un carton dans la même vente. MagyaPro est construit autour de ça."
+        />
+        <BenefitCards
+          theme="boutique"
+          items={[
             {
-              term: 'Vos unités, pas les nôtres',
-              detail: 'Carton, sac, bidon, rouleau, mètre, kilo, paire, avec un prix propre à chaque conditionnement. Le stock reste juste, quelle que soit la façon dont vous vendez.',
+              icon: ICONS.box,
+              title: 'Vos unités, pas les nôtres',
+              detail:
+                'Carton, sac, bidon, rouleau, mètre, kilo, paire, avec un prix propre à chaque conditionnement. Le stock reste juste, quelle que soit la façon dont vous vendez.',
             },
             {
-              term: 'La vente passe même sans réseau',
-              detail: 'Vous encaissez hors connexion ; tout se synchronise au retour du signal. Une coupure n\'arrête pas votre journée.',
+              icon: ICONS.wifiOff,
+              title: 'La vente passe même sans réseau',
+              detail:
+                'Vous encaissez hors connexion ; tout se synchronise au retour du signal. Une coupure n’arrête pas votre journée.',
             },
             {
-              term: 'Chaque vente compte',
-              detail: 'La caisse décrémente le stock en temps réel. Jamais de vente enregistrée sans mouvement correspondant.',
+              icon: ICONS.bolt,
+              title: 'Chaque vente compte',
+              detail:
+                'La caisse décrémente le stock en temps réel. Jamais de vente enregistrée sans mouvement correspondant.',
             },
             {
-              term: 'La même caisse sur tous vos écrans',
-              detail: 'Téléphone, tablette ou ordinateur, rien à installer. Vous ouvrez MagyaPro dans votre navigateur et le stock reste le même partout.',
+              icon: ICONS.devices,
+              title: 'La même caisse partout',
+              detail:
+                'Téléphone, tablette ou ordinateur, rien à installer. Vous ouvrez MagyaPro dans votre navigateur et le stock reste le même partout.',
             },
             {
-              term: 'Vos données vous appartiennent',
-              detail: 'Votre catalogue, vos clients et votre chiffre d\'affaires restent isolés de ceux des autres boutiques.',
+              icon: ICONS.shield,
+              title: 'Vos données vous appartiennent',
+              detail:
+                'Votre catalogue, vos clients et votre chiffre d’affaires restent isolés de ceux des autres boutiques.',
             },
-          ].map((item, index, all) => (
-            <div
-              key={item.term}
-              className={`border-b border-white/10 py-6 ${
-                // Cinq entrées sur deux colonnes : la dernière traverse toute la
-                // largeur plutôt que de laisser une demi-ligne vide à sa droite.
-                index === all.length - 1 && all.length % 2 === 1 ? 'sm:col-span-2' : ''
-              }`}
-            >
-              <dt className="font-display font-semibold text-[#f3ece1]">{item.term}</dt>
-              <dd className="mt-1.5 max-w-[52ch] text-sm leading-relaxed text-[#f3ece1]/60">{item.detail}</dd>
-            </div>
-          ))}
-        </dl>
+          ]}
+        />
       </section>
 
       {/* --------------------------------------------------------- Fonctionnement */}
-      <section id="fonctionnement" className="relative overflow-hidden bg-black/20">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-[0.05]"
-          style={{
-            backgroundImage: 'radial-gradient(circle, #f3ece1 1px, transparent 1px)',
-            backgroundSize: '26px 26px',
-          }}
-        />
-        <div className="container-page relative py-16 sm:py-24">
-          <div className="max-w-2xl">
-            <h2 className="font-display text-2xl font-extrabold tracking-[-0.02em] text-[#f3ece1] sm:text-4xl">Comment ça fonctionne</h2>
-            <p className="mt-3 text-[#f3ece1]/60">Quatre étapes, guidées de bout en bout.</p>
-          </div>
+      <section id="fonctionnement" className="relative overflow-hidden border-y border-white/10 bg-[#241d16]">
+        <HeroGlow colors={['#c2603d', '#e0bd52']} />
+        <div className="container-page relative py-20 sm:py-28">
+          <SectionIntro
+            theme="boutique"
+            eyebrow="Fonctionnement"
+            title="Prêt à vendre en quatre étapes"
+            lead="Guidées de bout en bout, depuis votre téléphone ou votre ordinateur."
+          />
           <ol className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {[
               { step: 1 as const, title: 'Créez votre compte', detail: 'Nom, email, mot de passe. Rien de plus.' },
@@ -394,10 +381,10 @@ export default async function BoutiqueLandingPage() {
               return (
                 <li
                   key={item.step}
-                  className="group overflow-hidden rounded-2xl border border-white/10 bg-white/5 transition-colors hover:border-white/25"
+                  className="sd-reveal group overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04] transition-colors hover:border-white/25"
                 >
                   {imageUrl ? (
-                    <div className="relative h-40 w-full">
+                    <div className="relative h-44 w-full">
                       {/* eslint-disable-next-line @next/next/no-img-element -- illustration de plateforme, hôte de stockage arbitraire */}
                       <img
                         {...optimizedImageProps(imageUrl, 384)}
@@ -440,100 +427,91 @@ export default async function BoutiqueLandingPage() {
           survolait les douze et n'en retenait aucune. Trois éléments portent
           désormais l'argument, en pleine largeur ; les neuf autres, attendus
           mais nécessaires, sont regroupés par moment de la journée. */}
-      <section id="fonctionnalites" className="container-page py-16 sm:py-24">
-        {/* Le sur-titre « Fonctionnalités » est retiré : le titre porte seul
-            son poids, et le lien de navigation du même nom mène déjà ici. */}
-        <div className="max-w-2xl">
-          <h2 className="font-display text-2xl font-extrabold tracking-[-0.02em] text-[#f3ece1] sm:text-4xl">
-            Trois choses qu&apos;un logiciel de caisse ordinaire ne fait pas
-          </h2>
-        </div>
+      <section id="fonctionnalites" className="container-page py-20 sm:py-28">
+        <SectionIntro
+          theme="boutique"
+          eyebrow="Fonctionnalités"
+          title="Trois choses qu’un logiciel de caisse ordinaire ne fait pas"
+        />
 
-        <div className="mt-12 grid gap-10 border-t border-white/10 pt-10 lg:grid-cols-3 lg:gap-0">
-          {[
+        {/* Trois arguments, trois écrans qui les prouvent : la caisse avec un
+            sac au panier, la vente qui attend le réseau, les ruptures
+            annoncées sur le téléphone du gérant. */}
+        <Bento
+          theme="boutique"
+          items={[
             {
               title: 'Le carton et la bouteille',
               detail:
-                'Vous déclarez qu\'un carton contient douze bouteilles, puis vous saisissez les deux prix. Ils sont indépendants : le prix du carton n\'est jamais douze fois celui de la bouteille. En caisse, vous choisissez l\'un ou l\'autre et le stock reste juste.',
-              icon: FEATURE_ICONS.stock,
+                'Vous déclarez qu’un carton contient douze bouteilles, puis vous saisissez les deux prix. Ils sont indépendants : le prix du carton n’est jamais douze fois celui de la bouteille. En caisse, vous choisissez l’un ou l’autre et le stock reste juste.',
+              wide: true,
+              visual: (
+                // La tablette déborde en bas à droite de la tuile : elle la
+                // remplit au lieu de laisser un vide sous le texte.
+                <div className="w-full pl-4 sm:pl-10">
+                  <BentoShot
+                    src="/marketing/boutique/hero-tablette.webp"
+                    width={912}
+                    height={650}
+                    sizes={1000}
+                    className="-mb-[5%] lg:w-[122%] lg:max-w-none"
+                  />
+                </div>
+              ),
             },
             {
               title: 'La caisse tient sans réseau',
               detail:
-                'La vente est enregistrée sur l\'appareil et repart toute seule dès que le signal revient. Une coupure de connexion ne vous fait pas fermer la caisse ni ressortir le cahier.',
-              icon: FEATURE_ICONS.pos,
+                'La vente est enregistrée sur l’appareil et repart toute seule dès que le signal revient. Une coupure de connexion ne vous fait pas fermer la caisse ni ressortir le cahier.',
+              visual: <OfflineVisual />,
             },
             {
               title: 'La rupture annoncée avant',
               detail:
                 'MagyaPro mesure votre rythme de vente réel sur les semaines passées et en déduit la date de rupture de chaque produit. Vous commandez avant que le rayon soit vide, pas après.',
-              icon: FEATURE_ICONS.reports,
+              visual: (
+                <div className="mx-auto h-44 w-40 overflow-hidden">
+                  <BentoShot src="/marketing/boutique/hero-telephone.webp" width={360} height={746} sizes={180} />
+                </div>
+              ),
             },
-          ].map((item) => (
-            <div key={item.title} className="lg:border-l lg:border-white/10 lg:px-8 lg:first:border-l-0 lg:first:pl-0">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#e0bd52]/15 text-[#e0bd52]">
-                {item.icon}
-              </span>
-              <h3 className="mt-5 font-display text-xl font-bold tracking-[-0.01em] text-[#f3ece1]">{item.title}</h3>
-              <p className="mt-2.5 text-sm leading-relaxed text-[#f3ece1]/65">{item.detail}</p>
-            </div>
-          ))}
-        </div>
+          ]}
+        />
 
-        <h3 className="mt-20 font-display text-xl font-bold tracking-[-0.01em] text-[#f3ece1]">
+        <h3 className="sd-reveal mt-24 font-display text-2xl font-extrabold tracking-[-0.02em] text-[#f3ece1] sm:text-3xl">
           Et tout ce qu&apos;une boutique attend d&apos;un logiciel
         </h3>
-        <div className="mt-8 grid gap-x-12 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-          {featureGroups(additionalPercent).map((cluster) => (
-            <div key={cluster.group}>
-              <h4 className="border-b border-white/10 pb-3 font-display text-sm font-semibold text-[#e0bd52]">
-                {cluster.group}
-              </h4>
-              <dl className="mt-5 space-y-5">
-                {cluster.items.map((item) => {
-                  const access = availability(item.feature);
-                  if (!access.visible) return null;
-                  return (
-                    <div key={item.term}>
-                      <dt className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm font-medium text-[#f3ece1]">
-                        {item.term}
-                        {access.label && (
-                          <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs font-normal text-[#f3ece1]/70">
-                            {access.label}
-                          </span>
-                        )}
-                      </dt>
-                      <dd className="mt-1 text-sm leading-relaxed text-[#f3ece1]/55">{item.detail}</dd>
-                    </div>
-                  );
-                })}
-              </dl>
-            </div>
-          ))}
-        </div>
+        <FeatureCatalogue
+          theme="boutique"
+          groups={featureGroups(additionalPercent).map((cluster) => ({
+            group: cluster.group,
+            icon: GROUP_ICONS[cluster.group] ?? ICONS.check,
+            items: cluster.items
+              .map((item) => ({ ...item, access: availability(item.feature) }))
+              .filter((item) => item.access.visible)
+              .map((item) => ({ term: item.term, detail: item.detail, label: item.access.label })),
+          }))}
+        />
       </section>
 
       {/* ---------------------------------------------------------------- Secteurs */}
-      <section id="secteurs" className="border-y border-white/10 bg-black/20">
-        <div className="container-page py-16 sm:py-24">
-          <div className="max-w-2xl">
-            <h2 className="font-display text-2xl font-extrabold tracking-[-0.02em] text-[#f3ece1] sm:text-4xl">
-              Pensé pour votre activité
-            </h2>
-            <p className="mt-3 text-[#f3ece1]/60">
-              Chaque secteur arrive avec ses unités de vente déjà en place : le mètre pour le
-              tissu, la pointure pour la chaussure, le sac pour le ciment.
-            </p>
-          </div>
+      <section id="secteurs" className="border-y border-white/10 bg-[#241d16]">
+        <div className="container-page py-20 sm:py-28">
+          <SectionIntro
+            theme="boutique"
+            eyebrow="Secteurs"
+            title="Pensé pour votre activité"
+            lead="Chaque secteur arrive avec ses unités de vente déjà en place : le mètre pour le tissu, la pointure pour la chaussure, le sac pour le ciment."
+          />
           {/* Vignettes serrées, sans encadré. La section « Comment ça fonctionne »
               utilise déjà la grille de quatre cartes à image ; répéter la même
               famille de mise en page ici donnerait deux fois le même écran. */}
-          <div className="mt-10 grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-4">
+          <div className="mt-12 grid grid-cols-2 gap-4 sm:grid-cols-4">
             {BOUTIQUE_SECTORS.map((sector) => {
               const imageUrl = boutiqueSectorImageUrl(sector);
               return (
-                <div key={sector} className="group">
-                  <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl">
+                <div key={sector} className="sd-reveal group relative overflow-hidden rounded-3xl border border-white/10">
+                  <div className="relative aspect-[4/3] w-full overflow-hidden">
                     {imageUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element -- illustration de plateforme, hôte de stockage arbitraire
                       <img
@@ -561,7 +539,9 @@ export default async function BoutiqueLandingPage() {
                       </div>
                     )}
                   </div>
-                  <h3 className="mt-3 text-sm font-medium text-[#f3ece1]">{SECTOR_LABELS[sector]}</h3>
+                  {/* Le nom posé sur l'image, comme une enseigne. */}
+                  <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
+                  <h3 className="absolute bottom-3 left-4 right-4 text-sm font-semibold text-white">{SECTOR_LABELS[sector]}</h3>
                 </div>
               );
             })}
@@ -571,23 +551,20 @@ export default async function BoutiqueLandingPage() {
 
       {/* --------------------------------------------------------- Démonstrations */}
       {demos.length > 0 && (
-        <section className="container-page py-16 sm:py-24">
-          <div className="max-w-2xl">
-            <h2 className="font-display text-2xl font-extrabold tracking-[-0.02em] text-[#f3ece1] sm:text-4xl">
-              Voir MagyaPro Boutique en situation
-            </h2>
-            <p className="mt-3 text-[#f3ece1]/60">
-              Ces boutiques sont des exemples créés pour la démonstration. Elles fonctionnent
-              exactement comme la vôtre fonctionnera.
-            </p>
-          </div>
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <section className="container-page py-20 sm:py-28">
+          <SectionIntro
+            theme="boutique"
+            eyebrow="Démonstrations"
+            title="Voir MagyaPro Boutique en situation"
+            lead="Ces boutiques sont des exemples créés pour la démonstration. Elles fonctionnent exactement comme la vôtre fonctionnera."
+          />
+          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {demos.map((demo) => {
               const imageUrl = boutiqueDemoImageUrl(demo.slug);
               return (
                 <div
                   key={demo.slug}
-                  className="flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-white/5 transition-colors hover:border-white/20"
+                  className="sd-reveal flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-white/[0.035] transition-all hover:-translate-y-1 hover:border-white/20"
                 >
                   {/* La caisse de la vitrine, capturée : chaque secteur s'y
                       reconnaît à ses unités — le mètre, la pointure, le sac. */}
@@ -635,13 +612,15 @@ export default async function BoutiqueLandingPage() {
       )}
 
       {/* ---------------------------------------------------------------- Tarifs */}
-      <section id="tarifs" className="border-y border-white/10 bg-black/20">
-        <div className="container-page py-16 sm:py-24">
+      <section id="tarifs" className="border-y border-white/10 bg-[#241d16]">
+        <div className="container-page py-20 sm:py-28">
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="max-w-2xl">
-              <h2 className="font-display text-2xl font-extrabold tracking-[-0.02em] text-[#f3ece1] sm:text-4xl">Des tarifs lisibles</h2>
-              <p className="mt-3 text-[#f3ece1]/60">Chaque plan démarre par une période d&apos;essai. Sans engagement.</p>
-            </div>
+            <SectionIntro
+              theme="boutique"
+              eyebrow="Tarifs"
+              title="Des tarifs lisibles"
+              lead="Chaque plan démarre par une période d’essai. Sans engagement."
+            />
             <Link href="/boutique/tarifs" className="text-sm font-medium text-[#e0bd52] underline-offset-4 hover:underline">
               Voir tous les détails →
             </Link>
@@ -658,10 +637,10 @@ export default async function BoutiqueLandingPage() {
       </section>
 
       {/* ------------------------------------------------------------------- FAQ */}
-      <section id="faq" className="container-page py-16 sm:py-24">
-        <h2 className="font-display text-2xl font-extrabold tracking-[-0.02em] text-[#f3ece1] sm:text-4xl">Questions fréquentes</h2>
-        <div className="mt-10 max-w-3xl divide-y divide-white/10 border-y border-white/10">
-          {[
+      <FaqSection
+        theme="boutique"
+        lead="Tout ce qu’il faut savoir avant d’ouvrir la caisse. Une autre question ? Créez votre compte : l’essai est gratuit, sans carte bancaire."
+        items={[
             {
               q: 'Faut-il des connaissances techniques ?',
               a: 'Non. Vous configurez votre boutique depuis votre téléphone ou votre ordinateur, en quelques étapes guidées.',
@@ -694,44 +673,19 @@ export default async function BoutiqueLandingPage() {
               q: 'Mes données sont-elles isolées des autres boutiques ?',
               a: 'Oui. Chaque boutique constitue un espace indépendant. Aucune boutique ne peut consulter les ventes, les clients ou le stock d\'une autre.',
             },
-          ].map((item) => (
-            <details key={item.q} className="group py-4">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium text-[#f3ece1]">
-                {item.q}
-                <span aria-hidden="true" className="shrink-0 text-[#f3ece1]/40 transition-transform group-open:rotate-45">
-                  +
-                </span>
-              </summary>
-              <p className="mt-2 text-sm text-[#f3ece1]/60">{item.a}</p>
-            </details>
-          ))}
-        </div>
-      </section>
+          ]}
+      />
 
       {/* -------------------------------------------------------------- CTA final */}
-      {/* Le halo flou et le bouton en pilule dégradée ont disparu : c'était le
-          seul bouton rond et le seul dégradé de la page, au moment précis où le
-          visiteur doit reconnaître le même bouton qu'en haut. Il est maintenant
-          identique à celui du hero, à la lettre près. */}
-      <section className="border-t border-white/10 bg-[#1c1712]">
-        <div className="container-page py-20 text-center sm:py-28">
-          <h2 className="font-display text-2xl font-extrabold tracking-[-0.02em] text-[#f3ece1] sm:text-4xl">
-            Votre boutique, prête à vendre dès aujourd&apos;hui.
-          </h2>
-          <p className="mx-auto mt-4 max-w-xl text-[#f3ece1]/65">
-            Créez votre compte, ajoutez vos produits, ouvrez la caisse. Vous pourrez tout
-            modifier ensuite.
-          </p>
-          <div className="mt-9">
-            <Link
-              href="/boutique/inscription"
-              className="inline-flex items-center justify-center rounded-xl bg-[#e0bd52] px-7 py-4 font-display text-sm font-semibold text-[#1c1712] transition-colors hover:bg-[#eccb63] active:translate-y-px"
-            >
-              Commencer gratuitement
-            </Link>
-          </div>
-        </div>
-      </section>
+      <FinalCta
+        theme="boutique"
+        title="Votre boutique, prête à vendre dès aujourd’hui."
+        lead="Créez votre compte, ajoutez vos produits, ouvrez la caisse. Vous pourrez tout modifier ensuite."
+        href="/boutique/inscription"
+        cta="Commencer gratuitement"
+        image={{ src: '/marketing/boutique/hero-ordinateur.webp', width: 1632, height: 972 }}
+        checks={['1 mois gratuit', 'Sans carte bancaire']}
+      />
     </>
   );
 }
